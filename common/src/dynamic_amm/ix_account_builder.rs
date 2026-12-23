@@ -88,6 +88,7 @@ pub fn get_or_derive_initialize_pool_related_keys(
     }
 }
 
+/// Accounts of the pool creation endpoints, which are deprecated from program 0.6.0
 pub struct IxAccountBuilder;
 
 impl IxAccountBuilder {

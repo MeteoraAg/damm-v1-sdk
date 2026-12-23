@@ -1069,7 +1069,7 @@ dependencies = [
 
 [[package]]
 name = "cli"
-version = "0.0.6"
+version = "0.0.7"
 dependencies = [
  "anchor-client",
  "anchor-lang",
@@ -1107,7 +1107,7 @@ dependencies = [
 
 [[package]]
 name = "common"
-version = "0.0.6"
+version = "0.0.7"
 dependencies = [
  "anchor-lang",
  "anchor-spl",
@@ -1479,7 +1479,7 @@ dependencies = [
 
 [[package]]
 name = "dynamic-amm-quote"
-version = "0.0.6"
+version = "0.0.7"
 dependencies = [
  "anchor-client",
  "anchor-lang",

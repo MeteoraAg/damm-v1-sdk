@@ -188,6 +188,9 @@ export default class AmmImpl implements AmmImplementation {
     };
   }
 
+  /**
+   * @deprecated Fails with `EndpointDeprecated` from program 0.6.0.
+   */
   public static async createConfig(
     connection: Connection,
     payer: PublicKey,
@@ -292,6 +295,9 @@ export default class AmmImpl implements AmmImplementation {
     }).add(claimTx);
   }
 
+  /**
+   * @deprecated Fails with `EndpointDeprecated` from program 0.6.0. Create new pools on DAMM v2.
+   */
   public static async createCustomizablePermissionlessConstantProductPool(
     connection: Connection,
     payer: PublicKey,
@@ -423,6 +429,9 @@ export default class AmmImpl implements AmmImplementation {
     }).add(createPermissionlessPoolTx);
   }
 
+  /**
+   * @deprecated Fails with `EndpointDeprecated` from program 0.6.0. Create new pools on DAMM v2.
+   */
   public static async createPermissionlessConstantProductPoolWithConfig2(
     connection: Connection,
     payer: PublicKey,
@@ -699,6 +708,9 @@ export default class AmmImpl implements AmmImplementation {
     return resultTx;
   }
 
+  /**
+   * @deprecated Fails with `EndpointDeprecated` from program 0.6.0. Create new pools on DAMM v2.
+   */
   public static async createPermissionlessConstantProductPoolWithConfig(
     connection: Connection,
     payer: PublicKey,
@@ -915,6 +927,9 @@ export default class AmmImpl implements AmmImplementation {
     return resultTx;
   }
 
+  /**
+   * @deprecated Fails with `EndpointDeprecated` from program 0.6.0. Create new pools on DAMM v2.
+   */
   public static async createPermissionlessConstantProductMemecoinPoolWithConfig(
     connection: Connection,
     payer: PublicKey,
@@ -1260,6 +1275,9 @@ export default class AmmImpl implements AmmImplementation {
     return resultTx;
   }
 
+  /**
+   * @deprecated Fails with `EndpointDeprecated` from program 0.6.0. Create new pools on DAMM v2.
+   */
   public static async createPermissionlessPool(
     connection: Connection,
     payer: PublicKey,
@@ -2198,6 +2216,7 @@ export default class AmmImpl implements AmmImplementation {
    * @param {number} [slippage] - The amount of slippage you're willing to accept. (Max to 2 decimal place)
    * @returns The return value is a tuple of the poolTokenAmountOut, tokenAInAmount, and
    * tokenBInAmount.
+   * @deprecated `deposit` fails with `EndpointDeprecated` from program 0.6.0.
    */
   public getDepositQuote(tokenAInAmount: BN, tokenBInAmount: BN, balance: boolean, slippage: number): DepositQuote {
     invariant(
@@ -2351,6 +2370,7 @@ export default class AmmImpl implements AmmImplementation {
    * @param {BN} tokenBInAmount - The amount of token B you want to deposit
    * @param {BN} poolTokenAmount - The amount of pool tokens you want to mint.
    * @returns A transaction object
+   * @deprecated Fails with `EndpointDeprecated` from program 0.6.0.
    */
   public async deposit(
     owner: PublicKey,
@@ -2427,7 +2447,7 @@ export default class AmmImpl implements AmmImplementation {
    * `getWithdrawQuote` is a function that takes in a withdraw amount and returns the amount of tokens
    * that will be withdrawn from the pool
    * @param {BN} withdrawTokenAmount - The amount of tokens you want to withdraw from the pool.
-   * @param {PublicKey} [tokenMint] - The token you want to withdraw. If you want balanced withdraw, leave this blank.
+   * @param {PublicKey} [tokenMint] - Deprecated, leave this blank. It quotes a single side withdrawal, which fails from program 0.6.0.
    * @param {number} [slippage] - The amount of slippage you're willing to accept. (Max to 2 decimal place)
    * @returns The return value is a tuple of the poolTokenAmountIn, tokenAOutAmount, and
    * tokenBOutAmount.
@@ -2513,11 +2533,11 @@ export default class AmmImpl implements AmmImplementation {
   /**
    * `withdraw` is a function that takes in the owner's public key, the amount of tokens to withdraw,
    * and the amount of tokens to withdraw from each pool, and returns a transaction that withdraws the
-   * specified amount of tokens from the pool
+   * specified amount of tokens from the pool. It always withdraws both tokens
    * @param {PublicKey} owner - PublicKey - The public key of the user who is withdrawing liquidity
    * @param {BN} lpTokenAmount - The amount of LP tokens to withdraw.
-   * @param {BN} tokenAOutAmount - The amount of token A you want to withdraw.
-   * @param {BN} tokenBOutAmount - The amount of token B you want to withdraw,
+   * @param {BN} tokenAOutAmount - The minimum amount of token A to receive.
+   * @param {BN} tokenBOutAmount - The minimum amount of token B to receive.
    * @returns A transaction object
    */
   public async withdraw(
@@ -2543,46 +2563,26 @@ export default class AmmImpl implements AmmImplementation {
       closeWrappedSOLIx && postInstructions.push(closeWrappedSOLIx);
     }
 
-    const minimumOutAmount = tokenBOutAmount.isZero() ? tokenAOutAmount : tokenBOutAmount;
-    const programMethod =
-      this.isStablePool && (tokenAOutAmount.isZero() || tokenBOutAmount.isZero())
-        ? this.program.methods.removeLiquiditySingleSide(lpTokenAmount, minimumOutAmount).accountsPartial({
-            aTokenVault: this.vaultA.vaultState.tokenVault,
-            aVault: this.poolState.aVault,
-            aVaultLp: this.poolState.aVaultLp,
-            aVaultLpMint: this.vaultA.vaultState.lpMint,
-            bTokenVault: this.vaultB.vaultState.tokenVault,
-            bVault: this.poolState.bVault,
-            bVaultLp: this.poolState.bVaultLp,
-            bVaultLpMint: this.vaultB.vaultState.lpMint,
-            lpMint: this.poolState.lpMint,
-            pool: this.address,
-            userDestinationToken: tokenBOutAmount.isZero() ? userAToken : userBToken,
-            userPoolLp,
-            user: owner,
-            tokenProgram: TOKEN_PROGRAM_ID,
-            vaultProgram: VAULT_PROGRAM,
-          })
-        : this.program.methods.removeBalanceLiquidity(lpTokenAmount, tokenAOutAmount, tokenBOutAmount).accountsPartial({
-            pool: this.address,
-            lpMint: this.poolState.lpMint,
-            aVault: this.poolState.aVault,
-            aTokenVault: this.vaultA.vaultState.tokenVault,
-            aVaultLp: this.poolState.aVaultLp,
-            aVaultLpMint: this.vaultA.vaultState.lpMint,
-            bVault: this.poolState.bVault,
-            bTokenVault: this.vaultB.vaultState.tokenVault,
-            bVaultLp: this.poolState.bVaultLp,
-            bVaultLpMint: this.vaultB.vaultState.lpMint,
-            userAToken,
-            userBToken,
-            user: owner,
-            userPoolLp,
-            tokenProgram: TOKEN_PROGRAM_ID,
-            vaultProgram: VAULT_PROGRAM,
-          });
-
-    const withdrawTx = await programMethod
+    const withdrawTx = await this.program.methods
+      .removeBalanceLiquidity(lpTokenAmount, tokenAOutAmount, tokenBOutAmount)
+      .accountsPartial({
+        pool: this.address,
+        lpMint: this.poolState.lpMint,
+        aVault: this.poolState.aVault,
+        aTokenVault: this.vaultA.vaultState.tokenVault,
+        aVaultLp: this.poolState.aVaultLp,
+        aVaultLpMint: this.vaultA.vaultState.lpMint,
+        bVault: this.poolState.bVault,
+        bTokenVault: this.vaultB.vaultState.tokenVault,
+        bVaultLp: this.poolState.bVaultLp,
+        bVaultLpMint: this.vaultB.vaultState.lpMint,
+        userAToken,
+        userBToken,
+        user: owner,
+        userPoolLp,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        vaultProgram: VAULT_PROGRAM,
+      })
       .remainingAccounts(this.swapCurve.getRemainingAccounts())
       .preInstructions(preInstructions)
       .postInstructions(postInstructions)
@@ -2638,6 +2638,7 @@ export default class AmmImpl implements AmmImplementation {
    * @param {BN} amount - The amount of LP tokens to lock.
    * @param {BN} feePayer - The payer of that lock liquidity.
    * @returns A transaction object
+   * @deprecated Fails with `EndpointDeprecated` from program 0.6.0. Existing locks can still claim fees.
    */
   public async lockLiquidity(
     owner: PublicKey,

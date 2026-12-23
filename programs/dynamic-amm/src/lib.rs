@@ -28,6 +28,8 @@ pub mod dynamic_amm {
     use super::*;
 
     /// Initialize a new permissionless pool.
+    ///
+    /// Deprecated: always fails with `EndpointDeprecated`.
     pub fn initialize_permissionless_pool(
         ctx: Context<InitializePermissionlessPool>,
         curve_type: CurveType,
@@ -38,6 +40,8 @@ pub mod dynamic_amm {
     }
 
     /// Initialize permissionless pool with customizable params
+    ///
+    /// Deprecated: always fails with `EndpointDeprecated`.
     pub fn initialize_customizable_permissionless_constant_product_pool(
         ctx: Context<InitializeCustomizablePermissionlessConstantProductPool>,
         token_a_amount: u64,
@@ -48,6 +52,8 @@ pub mod dynamic_amm {
     }
 
     /// Initialize a new permissionless pool with customized fee tier
+    ///
+    /// Deprecated: always fails with `EndpointDeprecated`.
     pub fn initialize_permissionless_pool_with_fee_tier(
         ctx: Context<InitializePermissionlessPoolWithFeeTier>,
         curve_type: CurveType,
@@ -68,6 +74,8 @@ pub mod dynamic_amm {
     }
 
     /// Withdraw only single token from the pool. Only supported by pool with stable swap curve.
+    ///
+    /// Deprecated: always fails with `EndpointDeprecated`.
     pub fn remove_liquidity_single_side(
         ctx: Context<RemoveLiquiditySingleSide>,
         pool_token_amount: u64,
@@ -77,6 +85,8 @@ pub mod dynamic_amm {
     }
 
     /// Deposit tokens to the pool in an imbalance ratio. Only supported by pool with stable swap curve.
+    ///
+    /// Deprecated: always fails with `EndpointDeprecated`.
     pub fn add_imbalance_liquidity(
         ctx: Context<AddOrRemoveBalanceLiquidity>,
         minimum_pool_token_amount: u64,
@@ -106,6 +116,8 @@ pub mod dynamic_amm {
     }
 
     /// Deposit tokens to the pool in a balanced ratio.
+    ///
+    /// Deprecated: always fails with `EndpointDeprecated`.
     pub fn add_balance_liquidity(
         ctx: Context<AddOrRemoveBalanceLiquidity>,
         pool_token_amount: u64,
@@ -121,6 +133,8 @@ pub mod dynamic_amm {
     }
 
     /// Bootstrap the pool when liquidity is depleted.
+    ///
+    /// Deprecated: always fails with `EndpointDeprecated`.
     pub fn bootstrap_liquidity(
         ctx: Context<BootstrapLiquidity>,
         token_a_amount: u64,
@@ -130,11 +144,15 @@ pub mod dynamic_amm {
     }
 
     /// Create lock account
+    ///
+    /// Deprecated: always fails with `EndpointDeprecated`.
     pub fn create_lock_escrow(ctx: Context<CreateLockEscrow>) -> Result<()> {
         Ok(())
     }
 
     /// Lock Lp token
+    ///
+    /// Deprecated: always fails with `EndpointDeprecated`.
     pub fn lock(ctx: Context<Lock>, amount: u64) -> Result<()> {
         Ok(())
     }
@@ -147,6 +165,8 @@ pub mod dynamic_amm {
     /// ADMIN functions
 
     /// Initialize a new permissioned pool.
+    ///
+    /// Deprecated: always fails with `EndpointDeprecated`.
     pub fn initialize_permissioned_pool(
         ctx: Context<InitializePermissionedPool>,
         curve_type: CurveType,
@@ -183,6 +203,8 @@ pub mod dynamic_amm {
     }
 
     /// Create config
+    ///
+    /// Deprecated: always fails with `EndpointDeprecated`.
     pub fn create_config(
         ctx: Context<CreateConfig>,
         config_parameters: ConfigParameters,
@@ -204,6 +226,8 @@ pub mod dynamic_amm {
     }
 
     /// Initialize permissionless pool with config
+    ///
+    /// Deprecated: always fails with `EndpointDeprecated`.
     pub fn initialize_permissionless_constant_product_pool_with_config(
         ctx: Context<InitializePermissionlessConstantProductPoolWithConfig>,
         token_a_amount: u64,
@@ -213,6 +237,8 @@ pub mod dynamic_amm {
     }
 
     /// Initialize permissionless pool with config 2
+    ///
+    /// Deprecated: always fails with `EndpointDeprecated`.
     pub fn initialize_permissionless_constant_product_pool_with_config2(
         ctx: Context<InitializePermissionlessConstantProductPoolWithConfig>,
         token_a_amount: u64,

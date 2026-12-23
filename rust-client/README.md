@@ -6,13 +6,8 @@
 # Example
 
 ```
-$cli --rpc-url $rpc --priority-fee $priority_fee --keypair-path $root_keypair dynamic-amm create-pool\
- --token-a-mint $token_a_mint --token-b-mint $token_b_mint --trade-fee-bps $trade_fee_bps --token-a-amount $token_a_amount --token-b-amount $token_b_amount
+$cli --rpc-url $rpc --priority-fee $priority_fee --keypair-path $root_keypair dynamic-amm withdraw\
+ --pool $pool --pool-token-amount $pool_token_amount --minimum-a-token-out $minimum_a_token_out --minimum-b-token-out $minimum_b_token_out
 ```
 
-Allowed trade_fee_bps:
-
-```
-// 0.25%, 1%, 4%, 6%
-&[25, 100, 400, 600]
-```
+`create-pool` and `deposit` are deprecated. They fail with `EndpointDeprecated` from program 0.6.0.

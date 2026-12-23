@@ -388,6 +388,9 @@ export type SwapQuoteParams2 = {
   currentTime: number;
 };
 
+/**
+ * @deprecated Pools can no longer be created from program 0.6.0.
+ */
 export const calculateSwapQuoteForGoingToCreateMemecoinPool = (
   inAmountLamport: BN,
   tokenADepositAmount: BN,
