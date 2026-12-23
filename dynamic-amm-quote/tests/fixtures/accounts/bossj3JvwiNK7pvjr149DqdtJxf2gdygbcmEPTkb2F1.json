@@ -1,0 +1,14 @@
+{
+  "pubkey": "bossj3JvwiNK7pvjr149DqdtJxf2gdygbcmEPTkb2F1",
+  "account": {
+    "lamports": 100000000000,
+    "data": [
+      "",
+      "base64"
+    ],
+    "owner": "11111111111111111111111111111111",
+    "executable": false,
+    "rentEpoch": 0,
+    "space": 0
+  }
+}

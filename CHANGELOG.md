@@ -19,6 +19,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## @meteora-ag/dynamic-amm-sdk [2.1.0] - PR[#236](https://github.com/MeteoraAg/damm-v1-sdk/pull/236)
+
+### Changed
+
+- Sync IDL with DAMM v1 program 0.6.0, which adds the `EndpointDeprecated` error (6066)
+- `withdraw` always uses `remove_balance_liquidity` and returns both tokens. Before, a zero out amount on a stable pool used `remove_liquidity_single_side`, which program 0.6.0 rejects
+
+### Deprecated
+
+- The methods below still build transactions, but program 0.6.0 rejects them with `EndpointDeprecated`:
+  - Pool creation: `createPermissionlessPool`, `createPermissionlessConstantProductPoolWithConfig`, `createPermissionlessConstantProductPoolWithConfig2`, `createPermissionlessConstantProductMemecoinPoolWithConfig`, `createCustomizablePermissionlessConstantProductPool`
+  - Config creation: `createConfig`
+  - Adding liquidity: `deposit`, and its quote `getDepositQuote`
+  - Locking LP: `lockLiquidity`. Existing locks can still claim with `claimLockFee` and `claimLockFee2`
+- The `tokenMint` argument of `getWithdrawQuote`, which quotes a single side withdrawal
+
+### Removed
+
+- The pool creation, deposit and LP lock examples
+
+## dynamic-amm-quote [0.0.7] - PR[#236](https://github.com/MeteoraAg/damm-v1-sdk/pull/236)
+
+### Changed
+
+- `PoolError` includes `EndpointDeprecated` (6066)
+
+### Deprecated
+
+- The `create-pool` and `deposit` commands of `rust-client`, and `IxAccountBuilder` in `common`. Program 0.6.0 rejects their transactions
+
 ## @meteora-ag/dynamic-amm-sdk [2.0.0] - PR[#229](https://github.com/MeteoraAg/damm-v1-sdk/pull/229)
 
 ### Added
