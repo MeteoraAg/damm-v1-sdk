@@ -2177,15 +2177,15 @@ export default class AmmImpl implements AmmImplementation {
   }
 
   /**
-   * `swap` is a function that takes in a `PublicKey` of the owner, a `PublicKey` of the input token
-   * mint, an `BN` of the input amount of lamports, and an `BN` of the output amount of lamports. It
-   * returns a `Promise<Transaction>` of the swap transaction
-   * @param {PublicKey} owner - The public key of the user who is swapping
+   * `swapAndStakeForFee` builds a swap transaction, then a Stake2Earn stake transaction for the quoted out amount.
+   * @param {PublicKey} owner - The public key of the user who is swapping and staking
    * @param {PublicKey} inTokenMint - The mint of the token you're swapping from.
    * @param {BN} inAmountLamport - The amount of the input token you want to swap.
-   * @param {BN} outAmountLamport - The minimum amount of the output token you want to receive.
-   * @param {PublicKey} [referralOwner] - The referrer wallet will receive the host fee, fee will be transferred to ATA of referrer wallet.
-   * @returns A transaction object
+   * @param {BN} minOutAmountLamport - The minimum amount of the output token you want to receive.
+   * @param {BN} outAmountLamport - The amount of the output token to stake.
+   * @param {StakeForFee} stakeForFee - Stake2Earn client for the pool.
+   * @returns Swap and stake transactions
+   * @deprecated Stake2Earn `stake` fails with `Deprecated` from stake-for-fee 0.1.2. Use `swap` to trade without staking.
    */
   public async swapAndStakeForFee(
     owner: PublicKey,

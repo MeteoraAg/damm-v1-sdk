@@ -29,7 +29,7 @@ yarn add @meteora-ag/dynamic-amm-sdk @coral-xyz/anchor @solana/web3.js @solana/s
 
 ## Deprecated
 
-From program 0.6.0, DAMM v1 pools can no longer be created. Adding liquidity, withdrawing a single token and locking LP are also turned off. The methods for these are marked as `@deprecated`, and their transactions fail with `EndpointDeprecated` (6066).
+From program 0.6.0, DAMM v1 pools can no longer be created. Adding liquidity, withdrawing a single token and locking LP are also turned off. The methods for these are marked as `@deprecated`, and their transactions fail with `EndpointDeprecated` (6066). `swapAndStakeForFee` is also marked as `@deprecated`: Stake2Earn staking fails with `Deprecated` from stake-for-fee 0.1.2.
 
 Swaps, withdrawals of both tokens and fee claims keep working. Create new pools on [DAMM v2](https://docs.meteora.ag/developer-guides/damm-v2).
 

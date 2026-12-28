@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Adding liquidity: `deposit`, and its quote `getDepositQuote`
   - Locking LP: `lockLiquidity`. Existing locks can still claim with `claimLockFee` and `claimLockFee2`
 - The `tokenMint` argument of `getWithdrawQuote`, which quotes a single side withdrawal
+- `swapAndStakeForFee`. The swap still works, but the Stake2Earn stake fails with `Deprecated` from stake-for-fee 0.1.2. Use `swap` to trade without staking
 
 ### Removed
 
