@@ -2,7 +2,7 @@
   "address": "Eo7WjKq67rjJQSZxS6z3YkapzY3eMj6Xy8X5EQVn5UaB",
   "metadata": {
     "name": "amm",
-    "version": "0.5.7",
+    "version": "0.6.0",
     "spec": "0.1.0",
     "description": "Mercurial Dynamic AMM"
   },
@@ -13,7 +13,9 @@
     {
       "name": "add_balance_liquidity",
       "docs": [
-        "Deposit tokens to the pool in a balanced ratio."
+        "Deposit tokens to the pool in a balanced ratio.",
+        "",
+        "Deprecated: always fails with `EndpointDeprecated`."
       ],
       "discriminator": [
         168,
@@ -172,7 +174,9 @@
     {
       "name": "add_imbalance_liquidity",
       "docs": [
-        "Deposit tokens to the pool in an imbalance ratio. Only supported by pool with stable swap curve."
+        "Deposit tokens to the pool in an imbalance ratio. Only supported by pool with stable swap curve.",
+        "",
+        "Deprecated: always fails with `EndpointDeprecated`."
       ],
       "discriminator": [
         79,
@@ -331,7 +335,9 @@
     {
       "name": "bootstrap_liquidity",
       "docs": [
-        "Bootstrap the pool when liquidity is depleted."
+        "Bootstrap the pool when liquidity is depleted.",
+        "",
+        "Deprecated: always fails with `EndpointDeprecated`."
       ],
       "discriminator": [
         4,
@@ -838,7 +844,9 @@
     {
       "name": "create_config",
       "docs": [
-        "Create config"
+        "Create config",
+        "",
+        "Deprecated: always fails with `EndpointDeprecated`."
       ],
       "discriminator": [
         201,
@@ -898,7 +906,9 @@
     {
       "name": "create_lock_escrow",
       "docs": [
-        "Create lock account"
+        "Create lock account",
+        "",
+        "Deprecated: always fails with `EndpointDeprecated`."
       ],
       "discriminator": [
         54,
@@ -1268,7 +1278,9 @@
     {
       "name": "initialize_customizable_permissionless_constant_product_pool",
       "docs": [
-        "Initialize permissionless pool with customizable params"
+        "Initialize permissionless pool with customizable params",
+        "",
+        "Deprecated: always fails with `EndpointDeprecated`."
       ],
       "discriminator": [
         145,
@@ -1638,7 +1650,9 @@
     {
       "name": "initialize_permissioned_pool",
       "docs": [
-        "Initialize a new permissioned pool."
+        "Initialize a new permissioned pool.",
+        "",
+        "Deprecated: always fails with `EndpointDeprecated`."
       ],
       "discriminator": [
         77,
@@ -1994,7 +2008,9 @@
     {
       "name": "initialize_permissionless_constant_product_pool_with_config",
       "docs": [
-        "Initialize permissionless pool with config"
+        "Initialize permissionless pool with config",
+        "",
+        "Deprecated: always fails with `EndpointDeprecated`."
       ],
       "discriminator": [
         7,
@@ -2359,7 +2375,9 @@
     {
       "name": "initialize_permissionless_constant_product_pool_with_config2",
       "docs": [
-        "Initialize permissionless pool with config 2"
+        "Initialize permissionless pool with config 2",
+        "",
+        "Deprecated: always fails with `EndpointDeprecated`."
       ],
       "discriminator": [
         48,
@@ -2730,7 +2748,9 @@
     {
       "name": "initialize_permissionless_pool",
       "docs": [
-        "Initialize a new permissionless pool."
+        "Initialize a new permissionless pool.",
+        "",
+        "Deprecated: always fails with `EndpointDeprecated`."
       ],
       "discriminator": [
         118,
@@ -3103,7 +3123,9 @@
     {
       "name": "initialize_permissionless_pool_with_fee_tier",
       "docs": [
-        "Initialize a new permissionless pool with customized fee tier"
+        "Initialize a new permissionless pool with customized fee tier",
+        "",
+        "Deprecated: always fails with `EndpointDeprecated`."
       ],
       "discriminator": [
         6,
@@ -3480,7 +3502,9 @@
     {
       "name": "lock",
       "docs": [
-        "Lock Lp token"
+        "Lock Lp token",
+        "",
+        "Deprecated: always fails with `EndpointDeprecated`."
       ],
       "discriminator": [
         21,
@@ -3883,7 +3907,9 @@
     {
       "name": "remove_liquidity_single_side",
       "docs": [
-        "Withdraw only single token from the pool. Only supported by pool with stable swap curve."
+        "Withdraw only single token from the pool. Only supported by pool with stable swap curve.",
+        "",
+        "Deprecated: always fails with `EndpointDeprecated`."
       ],
       "discriminator": [
         84,
@@ -5086,6 +5112,11 @@
       "code": 6065,
       "name": "InvalidVaultLpSupplyAccounting",
       "msg": "Invalid vault LP supply accounting"
+    },
+    {
+      "code": 6066,
+      "name": "EndpointDeprecated",
+      "msg": "Endpoint is deprecated: the program only allows swap and removing liquidity in a balanced ratio"
     }
   ],
   "types": [

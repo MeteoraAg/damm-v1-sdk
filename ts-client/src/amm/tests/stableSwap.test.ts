@@ -3,8 +3,8 @@ import { Connection, PublicKey } from '@solana/web3.js';
 import { DEFAULT_SLIPPAGE, MAINNET_POOL, STABLE_SWAP_DEFAULT_TRADE_FEE_BPS } from '../constants';
 import AmmImpl from '../index';
 import { derivePoolAddress } from '../utils';
-import { airDropSol, getOrCreateATA, mockWallet } from './utils';
-import { createMint, getMint, Mint, mintTo, NATIVE_MINT } from '@solana/spl-token';
+import { getOrCreateATA, mockWallet, USDC, USDT } from './utils';
+import { getMint, Mint, NATIVE_MINT } from '@solana/spl-token';
 
 const connection = new Connection('http://127.0.0.1:8899', 'confirmed');
 const provider = new AnchorProvider(connection, mockWallet, {
@@ -12,84 +12,24 @@ const provider = new AnchorProvider(connection, mockWallet, {
 });
 
 describe('Stable Swap pool', () => {
-  let USDT: PublicKey;
-  let USDC: PublicKey;
-
   let mockWalletUsdtATA: PublicKey;
   let mockWalletUsdcATA: PublicKey;
 
   let usdtMint: Mint;
   let usdcMint: Mint;
 
-  let usdtDecimal = 6;
-  let usdcDecimal = 6;
-
-  const usdtMultiplier = 10 ** usdtDecimal;
-  const usdcMultiplier = 10 ** usdcDecimal;
-
   let stableSwapFeeTiered: AmmImpl;
 
   beforeAll(async () => {
-    await airDropSol(connection, mockWallet.publicKey, 10);
-
-    [USDT, USDC] = await Promise.all(
-      [usdtDecimal, usdcDecimal].map((decimal) =>
-        createMint(provider.connection, mockWallet.payer, mockWallet.publicKey, null, decimal),
-      ),
-    );
     [mockWalletUsdtATA, mockWalletUsdcATA] = await Promise.all(
       [USDT, USDC].map((m) => getOrCreateATA(connection, m, mockWallet.publicKey, mockWallet.payer)),
     );
     [usdtMint, usdcMint] = await Promise.all([USDT, USDC].map((mint) => getMint(connection, mint)));
-
-    await mintTo(
-      provider.connection,
-      mockWallet.payer,
-      USDT,
-      mockWalletUsdtATA,
-      mockWallet.payer.publicKey,
-      1000000 * usdtMultiplier,
-      [],
-      {
-        commitment: 'confirmed',
-      },
-    );
-
-    await mintTo(
-      provider.connection,
-      mockWallet.payer,
-      USDC,
-      mockWalletUsdcATA,
-      mockWallet.payer.publicKey,
-      1000000 * usdcMultiplier,
-      [],
-      {
-        commitment: 'confirmed',
-      },
-    );
   });
 
   describe('With fee tier', () => {
-    test('Create stable swap pool', async () => {
-      const usdtDepositAmount = new BN(10000 * usdtMultiplier);
-      const usdcDepositAmount = new BN(10000 * usdcMultiplier);
-
+    test('Load stable swap pool', async () => {
       const tradeFeeBps = new BN(STABLE_SWAP_DEFAULT_TRADE_FEE_BPS);
-      const transaction = await AmmImpl.createPermissionlessPool(
-        connection,
-        mockWallet.publicKey,
-        USDT,
-        USDC,
-        usdtDepositAmount,
-        usdcDepositAmount,
-        true,
-        tradeFeeBps,
-      );
-
-      transaction.sign(mockWallet.payer);
-      const txHash = await connection.sendRawTransaction(transaction.serialize());
-      await connection.confirmTransaction(txHash, 'finalized');
-
       const poolKey = derivePoolAddress(
         connection,
         usdtMint.address,
@@ -118,127 +58,6 @@ describe('Stable Swap pool', () => {
     test('Get user balance', async () => {
       const poolBalance = await stableSwapFeeTiered.getUserBalance(mockWallet.publicKey);
       expect(poolBalance).toBeDefined();
-    });
-
-    test('Balanced deposit', async () => {
-      await stableSwapFeeTiered.updateState();
-
-      const usdtDepositAmount = new BN(100 * usdtMultiplier);
-
-      const depositQuote = await stableSwapFeeTiered.getDepositQuote(usdtDepositAmount, new BN(0), true, 0);
-
-      const depositTx = await stableSwapFeeTiered.deposit(
-        mockWallet.publicKey,
-        depositQuote.tokenAInAmount,
-        depositQuote.tokenBInAmount,
-        depositQuote.poolTokenAmountOut,
-      );
-
-      try {
-        const beforeTokenABalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdtATA)
-          .then((v) => new BN(v.value.amount));
-        const beforeTokenBBalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdcATA)
-          .then((v) => new BN(v.value.amount));
-
-        const depositResult = await provider.sendAndConfirm(depositTx);
-        console.log('Deposit', depositResult);
-
-        const afterTokenABalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdtATA)
-          .then((v) => new BN(v.value.amount));
-        const afterTokenBBalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdcATA)
-          .then((v) => new BN(v.value.amount));
-
-        expect(afterTokenABalance.lt(beforeTokenABalance)).toBe(true);
-        expect(afterTokenBBalance.lt(beforeTokenBBalance)).toBe(true);
-      } catch (error: any) {
-        console.trace(error);
-        throw new Error(error.message);
-      }
-    });
-
-    test('Imbalance deposit', async () => {
-      await stableSwapFeeTiered.updateState();
-
-      const usdtDepositAmount = new BN(100 * usdtMultiplier);
-      const usdcDepositAmount = new BN(500 * usdcMultiplier);
-
-      const depositQuote = await stableSwapFeeTiered.getDepositQuote(usdtDepositAmount, usdcDepositAmount, false, 0);
-
-      const depositTx = await stableSwapFeeTiered.deposit(
-        mockWallet.publicKey,
-        depositQuote.tokenAInAmount,
-        depositQuote.tokenBInAmount,
-        depositQuote.poolTokenAmountOut,
-      );
-
-      try {
-        const beforeTokenABalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdtATA)
-          .then((v) => new BN(v.value.amount));
-        const beforeTokenBBalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdcATA)
-          .then((v) => new BN(v.value.amount));
-
-        const depositResult = await provider.sendAndConfirm(depositTx);
-        console.log('Deposit', depositResult);
-
-        const afterTokenABalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdtATA)
-          .then((v) => new BN(v.value.amount));
-        const afterTokenBBalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdcATA)
-          .then((v) => new BN(v.value.amount));
-
-        expect(afterTokenABalance.lt(beforeTokenABalance)).toBe(true);
-        expect(afterTokenBBalance.lt(beforeTokenBBalance)).toBe(true);
-      } catch (error: any) {
-        console.trace(error);
-        throw new Error(error.message);
-      }
-    });
-
-    test('Imbalance deposit single side', async () => {
-      await stableSwapFeeTiered.updateState();
-
-      const usdtDepositAmount = new BN(100 * usdtMultiplier);
-
-      const depositQuote = await stableSwapFeeTiered.getDepositQuote(usdtDepositAmount, new BN(0), false, 0);
-
-      const depositTx = await stableSwapFeeTiered.deposit(
-        mockWallet.publicKey,
-        depositQuote.tokenAInAmount,
-        depositQuote.tokenBInAmount,
-        depositQuote.poolTokenAmountOut,
-      );
-
-      try {
-        const beforeTokenABalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdtATA)
-          .then((v) => new BN(v.value.amount));
-        const beforeTokenBBalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdcATA)
-          .then((v) => new BN(v.value.amount));
-
-        const depositResult = await provider.sendAndConfirm(depositTx);
-        console.log('Deposit', depositResult);
-
-        const afterTokenABalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdtATA)
-          .then((v) => new BN(v.value.amount));
-        const afterTokenBBalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdcATA)
-          .then((v) => new BN(v.value.amount));
-
-        expect(afterTokenABalance.lt(beforeTokenABalance)).toBe(true);
-        expect(afterTokenBBalance.eq(beforeTokenBBalance)).toBe(true);
-      } catch (error: any) {
-        console.trace(error);
-        throw new Error(error.message);
-      }
     });
 
     test('Withdraw', async () => {
@@ -281,6 +100,32 @@ describe('Stable Swap pool', () => {
         console.trace(error);
         throw new Error(error.message);
       }
+    });
+
+    test('Withdraw with a zero minimum returns both tokens', async () => {
+      await stableSwapFeeTiered.updateState();
+      const lpTokenBalance = await stableSwapFeeTiered.getUserBalance(mockWallet.publicKey);
+      const withdrawQuote = stableSwapFeeTiered.getWithdrawQuote(lpTokenBalance.div(new BN(2)), 0);
+
+      const getBalances = () =>
+        Promise.all(
+          [mockWalletUsdtATA, mockWalletUsdcATA].map((ata) =>
+            connection.getTokenAccountBalance(ata).then((v) => new BN(v.value.amount)),
+          ),
+        );
+      const [beforeTokenABalance, beforeTokenBBalance] = await getBalances();
+
+      const withdrawTx = await stableSwapFeeTiered.withdraw(
+        mockWallet.publicKey,
+        withdrawQuote.poolTokenAmountIn,
+        withdrawQuote.tokenAOutAmount,
+        new BN(0),
+      );
+      await provider.sendAndConfirm(withdrawTx);
+
+      const [afterTokenABalance, afterTokenBBalance] = await getBalances();
+      expect(afterTokenABalance.sub(beforeTokenABalance).eq(withdrawQuote.tokenAOutAmount)).toBe(true);
+      expect(afterTokenBBalance.sub(beforeTokenBBalance).eq(withdrawQuote.tokenBOutAmount)).toBe(true);
     });
 
     test('Swap A → B', async () => {
@@ -371,8 +216,6 @@ describe('LST pool', () => {
   let mSolMint: Mint;
 
   beforeAll(async () => {
-    await airDropSol(connection, mockWallet.publicKey, 10);
-
     mSolMint = await getMint(connection, new PublicKey('mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So'));
 
     mockWalletMsolATA = await getOrCreateATA(connection, mSolMint.address, mockWallet.publicKey, mockWallet.payer);
@@ -462,116 +305,6 @@ describe('LST pool', () => {
 
     const lpSupply = await lstPool.getLpSupply();
     expect(lpSupply).toBeDefined();
-  });
-
-  test('Balanced deposit', async () => {
-    await lstPool.updateState();
-
-    const inAmountLamport = new BN(0.1 * 10 ** 9);
-    const depositQuote = await lstPool.getDepositQuote(inAmountLamport, new BN(0), true, DEFAULT_SLIPPAGE);
-
-    const depositTx = await lstPool.deposit(
-      mockWallet.publicKey,
-      depositQuote.tokenAInAmount,
-      depositQuote.tokenBInAmount,
-      depositQuote.poolTokenAmountOut,
-    );
-
-    try {
-      const beforeSolBalance = await provider.connection.getBalance(mockWallet.publicKey);
-      const beforeTokenABalance = new BN(beforeSolBalance);
-
-      const beforeTokenBBalance = await provider.connection
-        .getTokenAccountBalance(mockWalletMsolATA)
-        .then((v) => new BN(v.value.amount));
-
-      const depositResult = await provider.sendAndConfirm(depositTx);
-      console.log('Deposit', depositResult);
-
-      const afterTokenABalance = new BN(await provider.connection.getBalance(mockWallet.publicKey));
-      const afterTokenBBalance = await provider.connection
-        .getTokenAccountBalance(mockWalletMsolATA)
-        .then((v) => new BN(v.value.amount));
-
-      expect(afterTokenABalance.lt(beforeTokenABalance)).toBe(true);
-      expect(afterTokenBBalance.lt(beforeTokenBBalance)).toBe(true);
-    } catch (error: any) {
-      console.trace(error);
-      throw new Error(error.message);
-    }
-  });
-
-  test('Imbalance deposit', async () => {
-    await lstPool.updateState();
-
-    const solDepositAmount = new BN(0.1 * 10 ** 9);
-    const msolDepositAmount = new BN(0.1 * 10 ** 9);
-
-    const depositQuote = await lstPool.getDepositQuote(solDepositAmount, msolDepositAmount, false, DEFAULT_SLIPPAGE);
-
-    const depositTx = await lstPool.deposit(
-      mockWallet.publicKey,
-      depositQuote.tokenAInAmount,
-      depositQuote.tokenBInAmount,
-      depositQuote.poolTokenAmountOut,
-    );
-
-    try {
-      const beforeTokenABalance = new BN(await provider.connection.getBalance(mockWallet.publicKey));
-      const beforeTokenBBalance = await provider.connection
-        .getTokenAccountBalance(mockWalletMsolATA)
-        .then((v) => new BN(v.value.amount));
-
-      const depositResult = await provider.sendAndConfirm(depositTx);
-      console.log('Deposit', depositResult);
-
-      const afterTokenABalance = new BN(await provider.connection.getBalance(mockWallet.publicKey));
-      const afterTokenBBalance = await provider.connection
-        .getTokenAccountBalance(mockWalletMsolATA)
-        .then((v) => new BN(v.value.amount));
-
-      expect(afterTokenABalance.lt(beforeTokenABalance)).toBe(true);
-      expect(afterTokenBBalance.lt(beforeTokenBBalance)).toBe(true);
-    } catch (error: any) {
-      console.trace(error);
-      throw new Error(error.message);
-    }
-  });
-
-  test('Imbalance deposit single side', async () => {
-    await lstPool.updateState();
-
-    const solDepositAmount = new BN(0.1 * 10 ** 9);
-    const depositQuote = await lstPool.getDepositQuote(solDepositAmount, new BN(0), false, DEFAULT_SLIPPAGE);
-
-    const depositTx = await lstPool.deposit(
-      mockWallet.publicKey,
-      depositQuote.tokenAInAmount,
-      depositQuote.tokenBInAmount,
-      depositQuote.poolTokenAmountOut,
-    );
-
-    try {
-      const beforeTokenABalance = new BN(await provider.connection.getBalance(mockWallet.publicKey));
-
-      const beforeTokenBBalance = await provider.connection
-        .getTokenAccountBalance(mockWalletMsolATA)
-        .then((v) => new BN(v.value.amount));
-
-      const depositResult = await provider.sendAndConfirm(depositTx);
-      console.log('Deposit', depositResult);
-
-      const afterTokenABalance = new BN(await provider.connection.getBalance(mockWallet.publicKey));
-      const afterTokenBBalance = await provider.connection
-        .getTokenAccountBalance(mockWalletMsolATA)
-        .then((v) => new BN(v.value.amount));
-
-      expect(afterTokenABalance.lt(beforeTokenABalance)).toBe(true);
-      expect(afterTokenBBalance.eq(beforeTokenBBalance)).toBe(true);
-    } catch (error: any) {
-      console.trace(error);
-      throw new Error(error.message);
-    }
   });
 
   test('Get user balance', async () => {

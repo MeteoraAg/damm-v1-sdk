@@ -17,9 +17,9 @@ pub use get_pool_info::*;
 
 #[derive(Debug, Parser, Clone)]
 pub enum DynamicAmmCommands {
-    /// Create pool
+    /// Create pool (deprecated, fails from program 0.6.0)
     CreatePool(CreateDynamicAmmPoolArgs),
-    /// Deposit
+    /// Deposit (deprecated, fails from program 0.6.0)
     Deposit(DepositDynamicAmmArgs),
     /// Withdraw
     Withdraw(WithdrawDynamicAmmArgs),

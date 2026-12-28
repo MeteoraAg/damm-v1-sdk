@@ -1,207 +1,129 @@
 import AmmImpl from '..';
-import { airDropSol, getOrCreateATA, mockWallet } from './utils';
+import { BTC, mockWallet, USDC, USDT } from './utils';
 import {
   CONSTANT_PRODUCT_DEFAULT_TRADE_FEE_BPS,
-  DEFAULT_SLIPPAGE,
   MAINNET_POOL,
+  PROGRAM_ID,
   STABLE_SWAP_DEFAULT_TRADE_FEE_BPS,
+  U64_MAX,
 } from '../constants';
-import { Connection, PublicKey } from '@solana/web3.js';
+import { Connection, Keypair, PublicKey, Transaction } from '@solana/web3.js';
 import { AnchorProvider, BN } from '@coral-xyz/anchor';
 import DynamicAmmError from '../error';
-import IDL from '../idl.json';
-import { createMint, getMint, Mint, mintTo } from '@solana/spl-token';
-import { derivePoolAddress } from '../utils';
+import { NATIVE_MINT } from '@solana/spl-token';
+import { derivePoolAddress, derivePoolAddressWithConfig } from '../utils';
+import { ActivationType } from '../types';
+
+const EXCEEDED_SLIPPAGE = 6004;
+const ENDPOINT_DEPRECATED = 6066;
 
 describe('Error parsing', () => {
   const connection = new Connection('http://127.0.0.1:8899', 'confirmed');
   const provider = new AnchorProvider(connection, mockWallet, {
     commitment: connection.commitment,
   });
-
-  let USDT: PublicKey;
-  let USDC: PublicKey;
-
-  let usdtMint: Mint;
-  let usdcMint: Mint;
-
-  let mockWalletUsdtATA: PublicKey;
-  let mockWalletUsdcATA: PublicKey;
-
-  let usdtDecimal = 6;
-  let usdcDecimal = 6;
-
-  const usdtMultiplier = 10 ** usdtDecimal;
-  const usdcMultiplier = 10 ** usdcDecimal;
+  const owner = mockWallet.publicKey;
+  const amount = new BN(1_000_000);
 
   let stablePool: AmmImpl;
   let cpPool: AmmImpl;
   let lstPool: AmmImpl;
 
-  beforeAll(async () => {
-    await airDropSol(connection, mockWallet.publicKey, 10);
-
-    [USDT, USDC] = await Promise.all(
-      [usdtDecimal, usdcDecimal].map((decimal) =>
-        createMint(provider.connection, mockWallet.payer, mockWallet.publicKey, null, decimal),
-      ),
+  const expectError = async (transactions: Transaction | Transaction[], errorCode: number) => {
+    const send = async () => {
+      for (const transaction of [transactions].flat()) {
+        await provider.sendAndConfirm(transaction);
+      }
+    };
+    const error = await send().then(
+      () => null,
+      (error) => new DynamicAmmError(error),
     );
-    [mockWalletUsdtATA, mockWalletUsdcATA] = await Promise.all(
-      [USDT, USDC].map((m) => getOrCreateATA(connection, m, mockWallet.publicKey, mockWallet.payer)),
-    );
-    [usdtMint, usdcMint] = await Promise.all([USDT, USDC].map((mint) => getMint(connection, mint)));
-
-    await mintTo(
-      provider.connection,
-      mockWallet.payer,
-      USDT,
-      mockWalletUsdtATA,
-      mockWallet.payer.publicKey,
-      1000000 * usdtMultiplier,
-      [],
-      {
-        commitment: 'confirmed',
-      },
-    );
-
-    await mintTo(
-      provider.connection,
-      mockWallet.payer,
-      USDC,
-      mockWalletUsdcATA,
-      mockWallet.payer.publicKey,
-      1000000 * usdcMultiplier,
-      [],
-      {
-        commitment: 'confirmed',
-      },
-    );
-  });
+    expect(error?.errorCode).toBe(errorCode);
+  };
 
   beforeAll(async () => {
-    await airDropSol(connection, mockWallet.publicKey, 10);
-
-    const usdtDepositAmount = new BN(10000 * usdtMultiplier);
-    const usdcDepositAmount = new BN(10000 * usdcMultiplier);
-
-    let tradeFeeBps = new BN(STABLE_SWAP_DEFAULT_TRADE_FEE_BPS);
-    let transaction = await AmmImpl.createPermissionlessPool(
+    stablePool = await AmmImpl.create(
       connection,
-      mockWallet.publicKey,
-      USDT,
-      USDC,
-      usdtDepositAmount,
-      usdcDepositAmount,
-      true,
-      tradeFeeBps,
+      derivePoolAddress(connection, USDT, USDC, 6, 6, true, new BN(STABLE_SWAP_DEFAULT_TRADE_FEE_BPS)),
     );
-
-    transaction.sign(mockWallet.payer);
-    let txHash = await connection.sendRawTransaction(transaction.serialize());
-    await connection.confirmTransaction(txHash, 'finalized');
-
-    let poolKey = derivePoolAddress(
+    cpPool = await AmmImpl.create(
       connection,
-      usdtMint.address,
-      usdcMint.address,
-      usdtMint.decimals,
-      usdcMint.decimals,
-      true,
-      tradeFeeBps,
+      derivePoolAddress(connection, BTC, USDC, 8, 6, false, new BN(CONSTANT_PRODUCT_DEFAULT_TRADE_FEE_BPS)),
     );
-    stablePool = await AmmImpl.create(connection, poolKey);
-
-    tradeFeeBps = new BN(CONSTANT_PRODUCT_DEFAULT_TRADE_FEE_BPS);
-    transaction = await AmmImpl.createPermissionlessPool(
-      connection,
-      mockWallet.publicKey,
-      USDT,
-      USDC,
-      usdtDepositAmount,
-      usdcDepositAmount,
-      false,
-      tradeFeeBps,
-    );
-
-    transaction.sign(mockWallet.payer);
-    txHash = await connection.sendRawTransaction(transaction.serialize());
-    await connection.confirmTransaction(txHash, 'finalized');
-
-    poolKey = derivePoolAddress(
-      connection,
-      usdtMint.address,
-      usdcMint.address,
-      usdtMint.decimals,
-      usdcMint.decimals,
-      false,
-      tradeFeeBps,
-    );
-    cpPool = await AmmImpl.create(connection, poolKey);
-
     lstPool = await AmmImpl.create(connection, MAINNET_POOL.SOL_MSOL);
   });
 
   test('Should throw slippage error', async () => {
-    const inAmountBLamport = new BN(0.1 * 10 ** cpPool.tokenBMint.decimals);
+    for (const pool of [cpPool, lstPool, stablePool]) {
+      await expectError(await pool.swap(owner, pool.tokenAMint.address, amount, U64_MAX), EXCEEDED_SLIPPAGE);
+    }
+  });
 
-    const { tokenAInAmount: cpTokenAInAmount, tokenBInAmount: cpTokenBInAmount } = cpPool.getDepositQuote(
-      new BN(0),
-      inAmountBLamport,
-      true,
-      DEFAULT_SLIPPAGE,
-    );
+  describe('Deprecated endpoints', () => {
+    test('Create pool', async () => {
+      const [config] = await AmmImpl.getFeeConfigurations(connection);
+      const newPool = [connection, owner, USDT, BTC, amount, amount] as const;
 
-    const cpDepositTx = await cpPool.deposit(
-      mockWallet.publicKey,
-      cpTokenAInAmount,
-      cpTokenBInAmount,
-      new BN(Number.MAX_SAFE_INTEGER),
-    );
-
-    await provider.sendAndConfirm(cpDepositTx).catch((error) => {
-      const ammError = new DynamicAmmError(error);
-
-      expect(ammError.errorCode).toBe(IDL.errors[4].code);
+      await expectError(await AmmImpl.createPermissionlessPool(...newPool, false, new BN(25)), ENDPOINT_DEPRECATED);
+      await expectError(await AmmImpl.createPermissionlessPool(...newPool, false, new BN(100)), ENDPOINT_DEPRECATED);
+      await expectError(
+        await AmmImpl.createPermissionlessConstantProductPoolWithConfig(...newPool, config.publicKey),
+        ENDPOINT_DEPRECATED,
+      );
+      await expectError(
+        await AmmImpl.createPermissionlessConstantProductPoolWithConfig2(...newPool, config.publicKey),
+        ENDPOINT_DEPRECATED,
+      );
+      await expectError(
+        await AmmImpl.createPermissionlessConstantProductMemecoinPoolWithConfig(...newPool, config.publicKey, {
+          isMinted: true,
+        }),
+        ENDPOINT_DEPRECATED,
+      );
+      await expectError(
+        await AmmImpl.createCustomizablePermissionlessConstantProductPool(
+          connection,
+          owner,
+          BTC,
+          NATIVE_MINT,
+          amount,
+          amount,
+          {
+            tradeFeeNumerator: 2500,
+            activationType: ActivationType.Timestamp,
+            activationPoint: null,
+            hasAlphaVault: false,
+            padding: Array(90).fill(0),
+          },
+        ),
+        ENDPOINT_DEPRECATED,
+      );
     });
 
-    const inLamportAmount = new BN(1 * 10 ** lstPool.tokenAMint.decimals);
-    const { tokenAInAmount: depegTokenAInAmount, tokenBInAmount: depegTokenBInAmount } = lstPool.getDepositQuote(
-      inLamportAmount,
-      new BN(0),
-      false,
-      DEFAULT_SLIPPAGE,
-    );
-
-    const lstPoolDepositTx = await lstPool.deposit(
-      mockWallet.publicKey,
-      depegTokenAInAmount,
-      depegTokenBInAmount,
-      new BN(Number.MAX_SAFE_INTEGER),
-    );
-
-    await provider.sendAndConfirm(lstPoolDepositTx).catch((error) => {
-      const ammError = new DynamicAmmError(error);
-      expect(ammError.errorCode).toBe(IDL.errors[4].code);
+    test('Deposit', async () => {
+      const cpQuote = cpPool.getDepositQuote(amount, new BN(0), true, 1);
+      await expectError(
+        await cpPool.deposit(owner, cpQuote.tokenAInAmount, cpQuote.tokenBInAmount, cpQuote.minPoolTokenAmountOut),
+        ENDPOINT_DEPRECATED,
+      );
+      await expectError(await stablePool.deposit(owner, amount, amount, new BN(0)), ENDPOINT_DEPRECATED);
     });
 
-    const { tokenAInAmount: stableTokenAInAmount, tokenBInAmount: stableTokenBInAmount } = stablePool.getDepositQuote(
-      new BN(0),
-      inAmountBLamport,
-      true,
-      DEFAULT_SLIPPAGE,
-    );
+    test('Lock liquidity', async () => {
+      const [config] = await AmmImpl.getFeeConfigurations(connection);
+      const configPool = await AmmImpl.create(
+        connection,
+        derivePoolAddressWithConfig(BTC, USDC, config.publicKey, new PublicKey(PROGRAM_ID)),
+      );
 
-    const stablePoolDepositTx = await stablePool.deposit(
-      mockWallet.publicKey,
-      stableTokenAInAmount,
-      stableTokenBInAmount,
-      new BN(Number.MAX_SAFE_INTEGER),
-    );
-
-    await provider.sendAndConfirm(stablePoolDepositTx).catch((error) => {
-      const ammError = new DynamicAmmError(error);
-
-      expect(ammError.errorCode).toBe(IDL.errors[4].code);
+      // `owner` has a lock escrow in this pool, so this only calls `lock`
+      await expectError(await configPool.lockLiquidity(owner, amount), ENDPOINT_DEPRECATED);
+      // `create_lock_escrow` comes first for a new owner
+      await expectError(
+        await configPool.lockLiquidity(Keypair.generate().publicKey, amount, owner),
+        ENDPOINT_DEPRECATED,
+      );
     });
   });
 });

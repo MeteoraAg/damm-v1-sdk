@@ -8,7 +8,7 @@ export type Amm = {
   address: 'Eo7WjKq67rjJQSZxS6z3YkapzY3eMj6Xy8X5EQVn5UaB';
   metadata: {
     name: 'amm';
-    version: '0.5.7';
+    version: '0.6.0';
     spec: '0.1.0';
     description: 'Mercurial Dynamic AMM';
   };
@@ -16,7 +16,11 @@ export type Amm = {
   instructions: [
     {
       name: 'addBalanceLiquidity';
-      docs: ['Deposit tokens to the pool in a balanced ratio.'];
+      docs: [
+        'Deposit tokens to the pool in a balanced ratio.',
+        '',
+        'Deprecated: always fails with `EndpointDeprecated`.',
+      ];
       discriminator: [168, 227, 50, 62, 189, 171, 84, 176];
       accounts: [
         {
@@ -130,7 +134,11 @@ export type Amm = {
     },
     {
       name: 'addImbalanceLiquidity';
-      docs: ['Deposit tokens to the pool in an imbalance ratio. Only supported by pool with stable swap curve.'];
+      docs: [
+        'Deposit tokens to the pool in an imbalance ratio. Only supported by pool with stable swap curve.',
+        '',
+        'Deprecated: always fails with `EndpointDeprecated`.',
+      ];
       discriminator: [79, 35, 122, 84, 173, 15, 93, 191];
       accounts: [
         {
@@ -244,7 +252,11 @@ export type Amm = {
     },
     {
       name: 'bootstrapLiquidity';
-      docs: ['Bootstrap the pool when liquidity is depleted.'];
+      docs: [
+        'Bootstrap the pool when liquidity is depleted.',
+        '',
+        'Deprecated: always fails with `EndpointDeprecated`.',
+      ];
       discriminator: [4, 228, 215, 71, 225, 253, 119, 206];
       accounts: [
         {
@@ -586,7 +598,7 @@ export type Amm = {
     },
     {
       name: 'createConfig';
-      docs: ['Create config'];
+      docs: ['Create config', '', 'Deprecated: always fails with `EndpointDeprecated`.'];
       discriminator: [201, 207, 243, 114, 75, 111, 47, 189];
       accounts: [
         {
@@ -628,7 +640,7 @@ export type Amm = {
     },
     {
       name: 'createLockEscrow';
-      docs: ['Create lock account'];
+      docs: ['Create lock account', '', 'Deprecated: always fails with `EndpointDeprecated`.'];
       discriminator: [54, 87, 165, 19, 69, 227, 218, 224];
       accounts: [
         {
@@ -852,7 +864,11 @@ export type Amm = {
     },
     {
       name: 'initializeCustomizablePermissionlessConstantProductPool';
-      docs: ['Initialize permissionless pool with customizable params'];
+      docs: [
+        'Initialize permissionless pool with customizable params',
+        '',
+        'Deprecated: always fails with `EndpointDeprecated`.',
+      ];
       discriminator: [145, 24, 172, 194, 219, 125, 3, 190];
       accounts: [
         {
@@ -1155,7 +1171,7 @@ export type Amm = {
     },
     {
       name: 'initializePermissionedPool';
-      docs: ['Initialize a new permissioned pool.'];
+      docs: ['Initialize a new permissioned pool.', '', 'Deprecated: always fails with `EndpointDeprecated`.'];
       discriminator: [77, 85, 178, 157, 50, 48, 212, 126];
       accounts: [
         {
@@ -1448,7 +1464,7 @@ export type Amm = {
     },
     {
       name: 'initializePermissionlessConstantProductPoolWithConfig';
-      docs: ['Initialize permissionless pool with config'];
+      docs: ['Initialize permissionless pool with config', '', 'Deprecated: always fails with `EndpointDeprecated`.'];
       discriminator: [7, 166, 138, 171, 206, 171, 236, 244];
       accounts: [
         {
@@ -1746,7 +1762,7 @@ export type Amm = {
     },
     {
       name: 'initializePermissionlessConstantProductPoolWithConfig2';
-      docs: ['Initialize permissionless pool with config 2'];
+      docs: ['Initialize permissionless pool with config 2', '', 'Deprecated: always fails with `EndpointDeprecated`.'];
       discriminator: [48, 149, 220, 130, 61, 11, 9, 178];
       accounts: [
         {
@@ -2050,7 +2066,7 @@ export type Amm = {
     },
     {
       name: 'initializePermissionlessPool';
-      docs: ['Initialize a new permissionless pool.'];
+      docs: ['Initialize a new permissionless pool.', '', 'Deprecated: always fails with `EndpointDeprecated`.'];
       discriminator: [118, 173, 41, 157, 173, 72, 97, 103];
       accounts: [
         {
@@ -2356,7 +2372,11 @@ export type Amm = {
     },
     {
       name: 'initializePermissionlessPoolWithFeeTier';
-      docs: ['Initialize a new permissionless pool with customized fee tier'];
+      docs: [
+        'Initialize a new permissionless pool with customized fee tier',
+        '',
+        'Deprecated: always fails with `EndpointDeprecated`.',
+      ];
       discriminator: [6, 135, 68, 147, 229, 82, 169, 113];
       accounts: [
         {
@@ -2666,7 +2686,7 @@ export type Amm = {
     },
     {
       name: 'lock';
-      docs: ['Lock Lp token'];
+      docs: ['Lock Lp token', '', 'Deprecated: always fails with `EndpointDeprecated`.'];
       discriminator: [21, 19, 208, 43, 237, 62, 255, 87];
       accounts: [
         {
@@ -2947,7 +2967,11 @@ export type Amm = {
     },
     {
       name: 'removeLiquiditySingleSide';
-      docs: ['Withdraw only single token from the pool. Only supported by pool with stable swap curve.'];
+      docs: [
+        'Withdraw only single token from the pool. Only supported by pool with stable swap curve.',
+        '',
+        'Deprecated: always fails with `EndpointDeprecated`.',
+      ];
       discriminator: [84, 84, 177, 66, 254, 185, 10, 251];
       accounts: [
         {
@@ -3768,6 +3792,11 @@ export type Amm = {
       code: 6065;
       name: 'invalidVaultLpSupplyAccounting';
       msg: 'Invalid vault LP supply accounting';
+    },
+    {
+      code: 6066;
+      name: 'endpointDeprecated';
+      msg: 'Endpoint is deprecated: the program only allows swap and removing liquidity in a balanced ratio';
     },
   ];
   types: [

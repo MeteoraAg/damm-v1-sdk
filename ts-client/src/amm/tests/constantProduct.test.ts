@@ -3,9 +3,8 @@ import { Connection, Keypair, PublicKey } from '@solana/web3.js';
 import { CONSTANT_PRODUCT_DEFAULT_TRADE_FEE_BPS, DEFAULT_SLIPPAGE, PROGRAM_ID } from '../constants';
 import AmmImpl from '../index';
 import { derivePoolAddress, derivePoolAddressWithConfig, getOnchainTime } from '../utils';
-import { airDropSol, getOrCreateATA, mockWallet } from './utils';
-import { createMint, getMint, Mint, mintTo } from '@solana/spl-token';
-import { ActivationType } from '../types';
+import { BTC, getOrCreateATA, mockWallet, USDC } from './utils';
+import { getMint, Mint } from '@solana/spl-token';
 
 describe('Constant product pool', () => {
   const connection = new Connection('http://127.0.0.1:8899', 'confirmed');
@@ -13,87 +12,25 @@ describe('Constant product pool', () => {
     commitment: connection.commitment,
   });
 
-  let BTC: PublicKey;
-  let USDC: PublicKey;
-
   let mockWalletBtcATA: PublicKey;
   let mockWalletUsdcATA: PublicKey;
 
   let btcMint: Mint;
   let usdcMint: Mint;
 
-  let btcDecimal = 8;
-  let usdcDecimal = 6;
-
-  const btcMultiplier = 10 ** btcDecimal;
-  const usdcMultiplier = 10 ** usdcDecimal;
-
   let cpPoolFeeTiered: AmmImpl;
   let cpPoolConfig: AmmImpl;
 
   beforeAll(async () => {
-    await airDropSol(connection, mockWallet.publicKey, 10);
-    [BTC, USDC] = await Promise.all(
-      [btcDecimal, usdcDecimal].map((decimal) =>
-        createMint(provider.connection, mockWallet.payer, mockWallet.publicKey, null, decimal),
-      ),
-    );
     [mockWalletBtcATA, mockWalletUsdcATA] = await Promise.all(
       [BTC, USDC].map((mint) => getOrCreateATA(connection, mint, mockWallet.publicKey, mockWallet.payer)),
     );
     [btcMint, usdcMint] = await Promise.all([BTC, USDC].map((mint) => getMint(connection, mint)));
-
-    await mintTo(
-      provider.connection,
-      mockWallet.payer,
-      BTC,
-      mockWalletBtcATA,
-      mockWallet.payer.publicKey,
-      10000 * btcMultiplier,
-      [],
-      {
-        commitment: 'confirmed',
-      },
-    );
-
-    await mintTo(
-      provider.connection,
-      mockWallet.payer,
-      USDC,
-      mockWalletUsdcATA,
-      mockWallet.payer.publicKey,
-      1000000 * usdcMultiplier,
-      [],
-      {
-        commitment: 'confirmed',
-      },
-    );
-
-    // await btcToken.mintTo(mockWalletBtcATA, mockWallet.payer, [], 10000 * btcMultiplier);
-    // await usdcToken.mintTo(mockWalletUsdcATA, mockWallet.payer, [], 1000000 * usdcMultiplier);
   });
 
   describe('With fee tier', () => {
-    test('Create constant product pool', async () => {
-      const btcDepositAmount = new BN(1 * btcMultiplier);
-      const usdcDepositAmount = new BN(70000 * usdcMultiplier);
-
+    test('Load constant product pool', async () => {
       const tradeFeeBps = new BN(CONSTANT_PRODUCT_DEFAULT_TRADE_FEE_BPS);
-      const transaction = await AmmImpl.createPermissionlessPool(
-        connection,
-        mockWallet.publicKey,
-        BTC,
-        USDC,
-        btcDepositAmount,
-        usdcDepositAmount,
-        false,
-        tradeFeeBps,
-      );
-
-      transaction.sign(mockWallet.payer);
-      const txHash = await connection.sendRawTransaction(transaction.serialize());
-      await connection.confirmTransaction(txHash, 'finalized');
-
       const poolKey = derivePoolAddress(
         connection,
         btcMint.address,
@@ -122,46 +59,6 @@ describe('Constant product pool', () => {
     test('Get user balance', async () => {
       const poolBalance = await cpPoolFeeTiered.getUserBalance(mockWallet.publicKey);
       expect(poolBalance).toBeDefined();
-    });
-
-    test('Deposit', async () => {
-      await cpPoolFeeTiered.updateState();
-
-      const btcDepositAmount = new BN(1 * btcMultiplier);
-
-      const depositQuote = await cpPoolFeeTiered.getDepositQuote(btcDepositAmount, new BN(0), true, 0);
-
-      const depositTx = await cpPoolFeeTiered.deposit(
-        mockWallet.publicKey,
-        depositQuote.tokenAInAmount,
-        depositQuote.tokenBInAmount,
-        depositQuote.poolTokenAmountOut,
-      );
-
-      try {
-        const beforeTokenABalance = await provider.connection
-          .getTokenAccountBalance(mockWalletBtcATA)
-          .then((v) => new BN(v.value.amount));
-        const beforeTokenBBalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdcATA)
-          .then((v) => new BN(v.value.amount));
-
-        const depositResult = await provider.sendAndConfirm(depositTx);
-        console.log('Deposit', depositResult);
-
-        const afterTokenABalance = await provider.connection
-          .getTokenAccountBalance(mockWalletBtcATA)
-          .then((v) => new BN(v.value.amount));
-        const afterTokenBBalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdcATA)
-          .then((v) => new BN(v.value.amount));
-
-        expect(afterTokenABalance.lt(beforeTokenABalance)).toBe(true);
-        expect(afterTokenBBalance.lt(beforeTokenBBalance)).toBe(true);
-      } catch (error: any) {
-        console.trace(error);
-        throw new Error(error.message);
-      }
     });
 
     test('Withdraw', async () => {
@@ -276,48 +173,8 @@ describe('Constant product pool', () => {
   });
 
   describe('With config', () => {
-    beforeAll(async () => {
-      const tradeFeeBps = 1500;
-      const protocolFeeBps = 5000;
-      const partnerFeeNumerator = new BN(50_000);
-      const transaction = await AmmImpl.createConfig(
-        connection,
-        mockWallet.publicKey,
-        new BN(tradeFeeBps),
-        new BN(protocolFeeBps),
-        PublicKey.default,
-        new BN(0),
-        mockWallet.publicKey,
-        ActivationType.Slot,
-        partnerFeeNumerator,
-      );
-      transaction.sign(mockWallet.payer);
-      const txHash = await connection.sendRawTransaction(transaction.serialize());
-      console.log('Create config', txHash);
-      await connection.confirmTransaction(txHash, 'finalized');
-    });
-
-    test('Create constant product pool', async () => {
+    test('Load constant product pool', async () => {
       const configs = await AmmImpl.getFeeConfigurations(connection);
-      const btcDepositAmount = new BN(1 * btcMultiplier);
-      const usdcDepositAmount = new BN(70000 * usdcMultiplier);
-
-      const transactions = await AmmImpl.createPermissionlessConstantProductPoolWithConfig(
-        connection,
-        mockWallet.publicKey,
-        BTC,
-        USDC,
-        btcDepositAmount,
-        usdcDepositAmount,
-        configs[0].publicKey,
-      );
-
-      for (const transaction of transactions) {
-        transaction.sign(mockWallet.payer);
-        const txHash = await connection.sendRawTransaction(transaction.serialize());
-        await connection.confirmTransaction(txHash, 'finalized');
-      }
-
       const poolKey = derivePoolAddressWithConfig(BTC, USDC, configs[0].publicKey, new PublicKey(PROGRAM_ID));
       cpPoolConfig = await AmmImpl.create(connection, poolKey);
 
@@ -341,46 +198,6 @@ describe('Constant product pool', () => {
     test('Get user balance', async () => {
       const poolBalance = await cpPoolConfig.getUserBalance(mockWallet.publicKey);
       expect(poolBalance).toBeDefined();
-    });
-
-    test('Deposit', async () => {
-      await cpPoolConfig.updateState();
-
-      const btcDepositAmount = new BN(1 * btcMultiplier);
-
-      const depositQuote = await cpPoolConfig.getDepositQuote(btcDepositAmount, new BN(0), true, 0);
-
-      const depositTx = await cpPoolConfig.deposit(
-        mockWallet.publicKey,
-        depositQuote.tokenAInAmount,
-        depositQuote.tokenBInAmount,
-        depositQuote.poolTokenAmountOut,
-      );
-
-      try {
-        const beforeTokenABalance = await provider.connection
-          .getTokenAccountBalance(mockWalletBtcATA)
-          .then((v) => new BN(v.value.amount));
-        const beforeTokenBBalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdcATA)
-          .then((v) => new BN(v.value.amount));
-
-        const depositResult = await provider.sendAndConfirm(depositTx);
-        console.log('Deposit', depositResult);
-
-        const afterTokenABalance = await provider.connection
-          .getTokenAccountBalance(mockWalletBtcATA)
-          .then((v) => new BN(v.value.amount));
-        const afterTokenBBalance = await provider.connection
-          .getTokenAccountBalance(mockWalletUsdcATA)
-          .then((v) => new BN(v.value.amount));
-
-        expect(afterTokenABalance.lt(beforeTokenABalance)).toBe(true);
-        expect(afterTokenBBalance.lt(beforeTokenBBalance)).toBe(true);
-      } catch (error: any) {
-        console.trace(error);
-        throw new Error(error.message);
-      }
     });
 
     test('Withdraw', async () => {
@@ -559,6 +376,32 @@ describe('Constant product pool', () => {
 
       expect(afterTokenABalance.gt(beforeTokenABalance)).toBe(true);
       expect(afterTokenBBalance.gt(beforeTokenBBalance)).toBe(true);
+    });
+
+    test('Claim lock fee', async () => {
+      await cpPoolConfig.updateState();
+      const lockEscrow = await cpPoolConfig.getUserLockEscrow(mockWallet.publicKey);
+      expect(lockEscrow!.fee.unClaimed.lp!.gt(new BN(0))).toBe(true);
+
+      const [beforeTokenABalance, beforeTokenBBalance] = await Promise.all([
+        provider.connection.getTokenAccountBalance(mockWalletBtcATA).then((v) => new BN(v.value.amount)),
+        provider.connection.getTokenAccountBalance(mockWalletUsdcATA).then((v) => new BN(v.value.amount)),
+      ]);
+
+      const tx = await cpPoolConfig.claimLockFee(
+        mockWallet.publicKey,
+        new BN(Number.MAX_SAFE_INTEGER),
+        mockWallet.publicKey,
+      );
+      await provider.sendAndConfirm(tx);
+
+      const [afterTokenABalance, afterTokenBBalance] = await Promise.all([
+        provider.connection.getTokenAccountBalance(mockWalletBtcATA).then((v) => new BN(v.value.amount)),
+        provider.connection.getTokenAccountBalance(mockWalletUsdcATA).then((v) => new BN(v.value.amount)),
+      ]);
+
+      expect(afterTokenABalance.sub(beforeTokenABalance).eq(lockEscrow!.fee.unClaimed.tokenA)).toBe(true);
+      expect(afterTokenBBalance.sub(beforeTokenBBalance).eq(lockEscrow!.fee.unClaimed.tokenB)).toBe(true);
     });
   });
 });

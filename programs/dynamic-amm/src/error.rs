@@ -251,4 +251,7 @@ pub enum PoolError {
 
     #[msg("Invalid vault LP supply accounting")]
     InvalidVaultLpSupplyAccounting,
+
+    #[msg("Endpoint is deprecated: the program only allows swap and removing liquidity in a balanced ratio")]
+    EndpointDeprecated,
 }
