@@ -5,12 +5,16 @@ minimumReleaseAge: 10080
 overrides:
   # @meteora-ag/vault-sdk and @mercurial-finance/vault-sdk pin bn.js 5.2.1 (GHSA-378v-28hj-76wf)
   "bn.js@5": ^5.2.3
+  cross-spawn@>=7.0.0 <7.1.1: ^7.1.1
   # @mercurial-finance/vault-sdk > @solana/spl-token-registry > cross-fetch 3.0.6 pins node-fetch
   # 2.6.1 (GHSA-r683-j2x4-v87g)
   "node-fetch@2": ^2.6.7
   # rpc-websockets 9.3.9 needs uuid 14, which is ESM only and jest can't require it. 9.3.10
   # drops uuid but is deprecated
   "rpc-websockets@9": 9.3.8
+  semver@>=6.0.0 <6.3.2: ^6.3.2
+  semver@>=7.0.0 <7.8.6: ^7.8.6
+  serialize-javascript@<7.1.3: ^7.1.3
 
 allowBuilds:
   bigint-buffer: true
